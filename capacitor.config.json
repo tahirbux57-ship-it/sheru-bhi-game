@@ -1,0 +1,8 @@
+{
+  "appId": "com.sherubhai.palacelegend",
+  "appName": "Sheru Bhai Palace Legend",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
