@@ -134,6 +134,12 @@ function makeExtraCar(color,x,z,kind='sports'){
   box(bodyW*.78,cabinH,cabinD,glass,0,.8+bodyH*.52,-.12,g);
   for(const wx of [-1,1])for(const wz of [-bodyD*.34,bodyD*.34]){const w=new THREE.Mesh(new THREE.CylinderGeometry(isSuv?.48:.42,isSuv?.48:.42,.25,20),dark);w.rotation.z=Math.PI/2;w.position.set(wx*bodyW*.47,.43,wz);g.add(w)}
   addCarDetails(g);
+  if(kind==='police'){
+   const roof=box(1.05,.16,.45,mat(0x172b54),0,1.72,-.1,g);
+   box(.4,.2,.42,mat(0xd92727),-.34,1.88,-.1,g);box(.4,.2,.42,mat(0x246bff),.34,1.88,-.1,g);
+   box(.5,.12,.12,mat(0xffffff),0,1.68,-bodyD*.48,g);
+   g.userData.isPolice=true;
+  }
   if(isLambo||isFerrari){const spoiler=box(1.55,.09,.28,dark,0,1.25,bodyD*.42,g);spoiler.rotation.x=.04;box(.32,.12,.65,mat(0x111820),0,.68,-bodyD*.48,g)}
   if(isSuv){box(.12,.65,.12,dark,-1.12,1.25,-.25,g);box(.12,.65,.12,dark,1.12,1.25,-.25,g)}
   if(isLimousine){box(.12,.18,1.3,gold,-1.19,1.25,.35,g);box(.12,.18,1.3,gold,1.19,1.25,.35,g)}
@@ -154,6 +160,38 @@ function spawnPalaceFleet(){
 let helicopter=null,flying=false,invincible=false,nightLock=false,unlockedCars=false,wantedLevel=0;
 let rotor=null;
 spawnPalaceFleet(); // Populate the palace driveway after garage state is initialized.
+
+const pedestrians=[];
+function makePedestrian(x,z,index){
+ const g=new THREE.Group();scene.add(g);
+ const skinTone=[0x94664e,0xb47b5b,0x704a39,0xc28c68][index%4];
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.48,.82,.28),mat([0x31577b,0x8a493f,0x4b704d,0x8a7b48][index%4]),);body.position.y=1.15;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),mat(skinTone));head.position.y=1.78;head.castShadow=true;g.add(head);
+ for(const side of [-1,1]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.16,.62,.18),mat(0x30333a));leg.position.set(side*.13,.42,0);g.add(leg);const arm=new THREE.Mesh(new THREE.BoxGeometry(.14,.62,.16),mat(0x31577b));arm.position.set(side*.31,1.16,0);g.add(arm)}
+ g.position.set(x,0,z);g.userData={walkPhase:index*.7,originX:x,originZ:z,route:index%2===0?1:-1};pedestrians.push(g);return g;
+}
+for(let i=0;i<18;i++){const lane=i%3;makePedestrian(-48+Math.floor(i/3)*17, lane===0? -11:lane===1?11:72, i)}
+let policeCars=[],policeEnabled=true;
+function spawnPolice(count=2){
+ policeCars.forEach(p=>{scene.remove(p);const idx=garageCars.indexOf(p);if(idx>=0)garageCars.splice(idx,1)});policeCars=[];
+ const n=Math.max(1,Math.min(8,Math.floor(Number(count)||2)));
+ for(let i=0;i<n;i++){const p=makeExtraCar(0xeeeeea,-38+i*7,-8,'police');p.rotation.y=Math.PI/2;p.userData.isPolice=true;p.userData.patrolOffset=i*2;policeCars.push(p)}
+ policeEnabled=true;toast(n+' police patrol cars are on duty around the city.');
+}
+spawnPolice(2);
+function updatePedestrians(dt){
+ for(const p of pedestrians){p.userData.walkPhase+=dt*(.8+p.userData.route*.05);p.position.x=p.userData.originX+Math.sin(p.userData.walkPhase)*4;p.position.z=p.userData.originZ+Math.cos(p.userData.walkPhase*.7)*2; p.rotation.y=Math.cos(p.userData.walkPhase)*.7;}
+}
+function updatePolice(dt){
+ for(let i=0;i<policeCars.length;i++){
+  const p=policeCars[i];if(inCar&&activeCar===p)continue;
+  const target=player.position,dx=target.x-p.position.x,dz=target.z-p.position.z,dist=Math.hypot(dx,dz);
+  if(wantedLevel>0&&policeEnabled&&dist>4){const speed=Math.min(9+wantedLevel*2,16);p.rotation.y=Math.atan2(dx,-dz);p.position.x+=(dx/dist)*speed*dt;p.position.z+=(dz/dist)*speed*dt;}
+  else {p.position.x+=Math.sin(performance.now()*.00035+i)*.7*dt;p.position.z+=Math.cos(performance.now()*.0003+i)*.7*dt;}
+  p.children.forEach((c,j)=>{if(c.material&&c.material.emissive){c.material.emissive.setHex(Math.floor(performance.now()/280)%2===0?0x220000:0x000022)}});
+ }
+ if(wantedLevel>0&&policeEnabled&&policeCars.some(p=>p.position.distanceTo(player.position)<3.2)&&!invincible){health=Math.max(0,health-dt*9);document.querySelector('#health').textContent='♥ '+Math.ceil(health);if(health<=0){player.position.set(48,0,29);health=100;wantedLevel=0;toast('Police caught Sheru Bhai! Back at the palace.');}}
+}
 function spawnHelicopter(){if(!helicopter){helicopter=new THREE.Group();scene.add(helicopter);const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat(0x263746,.42));body.scale.set(1.35,.62,1.9);helicopter.add(body);const cabin=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),glass);cabin.scale.set(1.05,.52,.9);cabin.position.set(0,.22,.65);helicopter.add(cabin);rod(helicopter,[0,0,-1.4],[0,.05,-4],.09,dark);ell(helicopter,gold,[0,.05,-4],[.22,.16,.22]);rod(helicopter,[-3.7,.85,0],[3.7,.85,0],.055,dark);rod(helicopter,[0,.85,-3.7],[0,.85,3.7],.055,dark);rotor=helicopter.children[helicopter.children.length-2];}helicopter.position.copy(player.position).add(new THREE.Vector3(0,5,0));flying=true;inCar=false;player.visible=false;document.querySelector('#driveControls').classList.add('hidden');toast('Helicopter ready! WASD move, SPACE rise, SHIFT descend.')}
 
 const keys={};addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Backspace'){if(phoneOpen){phone(false);return;}document.querySelectorAll('.modal').forEach(m=>m.classList.add('hidden'));}keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();jump()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -192,7 +230,9 @@ GODMODE:()=>{invincible=!invincible;health=100;document.querySelector('#health')
 NIGHTMODE:()=>{nightLock=true;dayTime=22;toast('Night mode locked')},
 SUNNYDAY:()=>{weather='sunny';scene.fog.color.set(0x91b5c8);scene.fog.near=65;scene.fog.far=230;toast('Clear sunny weather')},
 RAINWORLD:()=>{weather='rain';scene.fog.color.set(0x667b89);scene.fog.near=35;scene.fog.far=170;toast('Stormy weather enabled')},
-POLICEOFF:()=>{wantedLevel=0;invincible=true;toast('Safe mode enabled — no police system exists yet')},
+POLICEOFF:()=>{wantedLevel=0;policeEnabled=false;toast('Police pursuit disabled.')},
+POLICEON:()=>{policeEnabled=true;if(!policeCars.length)spawnPolice(2);toast('City police patrol enabled.')},
+WANTED:()=>{wantedLevel=Math.max(1,Math.min(5,Number(document.querySelector('#cheatInput').value.match(/\\d+/)?.[0]||1)));policeEnabled=true;toast('Wanted level '+wantedLevel+' — police are chasing you!')},
 FLYHIGH:()=>spawnHelicopter(),
 ALLUNLOCK:()=>spawnPalaceFleet(),
 LAMBORGHINI:()=>{const p=player.position.clone().add(new THREE.Vector3(0,0,-7));makeExtraCar(0xf2c928,p.x,p.z,'lamborghini');toast('Lamborghini delivered to the palace!')},
@@ -202,6 +242,10 @@ BIGPALACE:()=>{player.position.set(48,0,42);flying=false;inCar=false;player.visi
 };
 function activateCheat(){
  const raw=document.querySelector('#cheatInput').value.trim().toUpperCase();
+ const policeMatch=raw.match(/^POLICE\\s+(\\d{1,2})$/);
+ const wantedMatch=raw.match(/^WANTED\\s*[:= ]\\s*(\\d)$/);
+ if(policeMatch){const n=Number(policeMatch[1]);if(n<1||n>8){document.querySelector('#cheatMessage').textContent='Choose 1 to 8 police cars.';return}spawnPolice(n);document.querySelector('#cheatMessage').textContent='✓ '+n+' POLICE CARS ON DUTY';return}
+ if(wantedMatch){wantedLevel=Math.max(1,Math.min(5,Number(wantedMatch[1])));policeEnabled=true;document.querySelector('#cheatMessage').textContent='✓ WANTED LEVEL '+wantedLevel;toast('Police are chasing you!');return}
  const guardMatch=raw.match(/^(?:GUARDS?|BODYGUARDS?)\s*[:= ]\s*(\d{1,2})$/);
  if(guardMatch){const n=Number(guardMatch[1]);if(n<1||n>30){document.querySelector('#cheatMessage').textContent='Choose 1 to 30 guards.';return}spawnBodyguards(n);document.querySelector('#cheatMessage').textContent='✓ '+n+' BODYGUARDS SPAWNED';return}
  if(cheats[raw]){cheats[raw]();document.querySelector('#cheatMessage').textContent='✓ '+raw+' ACTIVATED';toast(raw+' activated!')}
@@ -210,11 +254,11 @@ function activateCheat(){
 document.querySelector('#activateCheat').onclick=activateCheat;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).classList.add('hidden'));document.querySelector('#cheatBtn').onclick=()=>document.querySelector('#cheatPanel').classList.remove('hidden');
 document.querySelector('#menuBtn').onclick=()=>document.querySelector('#menuPanel').classList.remove('hidden');document.querySelector('#playBtn').onclick=()=>{gameStarted=true;player.position.set(48,0,29);player.rotation.y=0;document.querySelector('#menuPanel').classList.add('hidden');toast('Welcome home, Sheru Bhai! Your royal palace awaits.')};document.querySelector('#resumeBtn').onclick=()=>document.querySelector('#menuPanel').classList.add('hidden');
 const helpButton=document.querySelector('#helpBtn');if(helpButton)helpButton.onclick=()=>toast('Move: joystick / WASD. Action: enter car or reach the golden ring. Phone: bottom right.');
-function update(dt){let forward=0,side=0;if(keys.w||keys.arrowup)forward=1;if(keys.s||keys.arrowdown)forward=-1;if(keys.a||keys.arrowleft)side=-1;if(keys.d||keys.arrowright)side=1;forward+=-joyVec.y;side+=joyVec.x;const len=Math.hypot(forward,side);if(len>1){forward/=len;side/=len}
+function update(dt){updatePedestrians(dt);let forward=0,side=0;if(keys.w||keys.arrowup)forward=1;if(keys.s||keys.arrowdown)forward=-1;if(keys.a||keys.arrowleft)side=-1;if(keys.d||keys.arrowright)side=1;forward+=-joyVec.y;side+=joyVec.x;const len=Math.hypot(forward,side);if(len>1){forward/=len;side/=len}
 if(flying){const h=helicopter.position;h.x+=(side*12)*dt;h.z+=(-forward*12)*dt;if(keys[' '])h.y+=9*dt;if(keys.shift)h.y-=9*dt;h.y=Math.max(1.5,Math.min(35,h.y));player.position.copy(h);player.position.y-=5;helicopter.rotation.z=-side*.12;if(rotor)rotor.rotation.y+=dt*35;}else if(inCar){if(keys.w)carSpeed=Math.min(carSpeed+dt*8,20);else if(keys.s)carSpeed=Math.max(carSpeed-dt*13,-7);else carSpeed*=.985;activeCar.rotation.y-=side*dt*1.8;activeCar.translateZ(-carSpeed*dt);player.position.copy(activeCar.position)}else{const sp=player.userData.speed||5;const nx=player.position.x+side*sp*dt,nz=player.position.z-forward*sp*dt;const blocked=buildingColliders.some(b=>Math.abs(nx-b.x)<b.halfW&&Math.abs(nz-b.z)<b.halfD);if(!blocked){player.position.x=nx;player.position.z=nz;}if(len>.08){player.rotation.y=Math.atan2(side,-forward);moving=true}else moving=false;velocityY-=18*dt;player.position.y+=velocityY*dt;if(player.position.y<0){player.position.y=0;velocityY=0;isJump=false}}if(!inCar){const swing=moving?Math.sin(performance.now()*.012)*.42:0;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing*.65;legR.rotation.x=swing*.65;}
 player.position.x=THREE.MathUtils.clamp(player.position.x,-195,195);player.position.z=THREE.MathUtils.clamp(player.position.z,-195,195);
 const target=inCar?activeCar.position:player.position;const behind=new THREE.Vector3(Math.sin(player.rotation.y)*8,5.5,Math.cos(player.rotation.y)*8);const desired=target.clone().add(behind);camera.position.lerp(desired,.09);camera.lookAt(target.x,target.y+1.4,target.z);
-if(!nightLock)dayTime=(dayTime+dt*.035)%24;const night=dayTime>19||dayTime<6;sun.intensity=night?.45:3.2;scene.background.set(night?0x111d32:weather==='rain'?0x71818c:0x91b5c8);scene.fog.color.copy(scene.background);document.querySelector('#clock').textContent=(night?'NIGHT ':'DAY ')+String(Math.floor(dayTime)).padStart(2,'0')+':'+String(Math.floor((dayTime%1)*60)).padStart(2,'0');if(invincible){health=100;document.querySelector('#health').textContent='♥ 100 ✦'}
+updatePolice(dt);if(!nightLock)dayTime=(dayTime+dt*.035)%24;const night=dayTime>19||dayTime<6;sun.intensity=night?.45:3.2;scene.background.set(night?0x111d32:weather==='rain'?0x71818c:0x91b5c8);scene.fog.color.copy(scene.background);document.querySelector('#clock').textContent=(night?'NIGHT ':'DAY ')+String(Math.floor(dayTime)).padStart(2,'0')+':'+String(Math.floor((dayTime%1)*60)).padStart(2,'0');if(invincible){health=100;document.querySelector('#health').textContent='♥ 100 ✦'}
 }
 let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;update(dt);renderer.render(scene,camera)}camera.position.set(48,7,39);camera.lookAt(48,1,29);requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
