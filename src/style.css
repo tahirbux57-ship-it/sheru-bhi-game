@@ -23,3 +23,9 @@
   #driveControls{right:14px;bottom:70px}
   .device{max-height:90vh;overflow:auto}
 }
+
+/* Refined touch controls */
+#sprintBtn{background:linear-gradient(145deg,#5a431d,#171d28);border-color:#e7bd65;color:#ffe09a;touch-action:none;user-select:none;-webkit-user-select:none}
+#sprintBtn:active{background:#9a702b;box-shadow:0 0 18px #e9c87888}
+#joystick,#driveControls button,.round-btn{touch-action:none;user-select:none;-webkit-user-select:none}
+@media (orientation:landscape) and (max-height:500px){.bottom-right{gap:7px}.round-btn{width:46px;height:46px}#sprintBtn{font-size:17px}}
