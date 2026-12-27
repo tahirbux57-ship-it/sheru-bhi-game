@@ -150,6 +150,7 @@ function spawnPalaceFleet(){
  fleet.forEach(([kind,color],i)=>{const x=25+i*6.2,z=25;makeExtraCar(color,x,z,kind)});
  unlockedCars=true;toast('Royal garage unlocked: supercars, SUVs, limousine and superbikes!')
 }
+spawnPalaceFleet(); // Populate the palace driveway as soon as the game loads.
 
 let helicopter=null,flying=false,invincible=false,nightLock=false,unlockedCars=false,wantedLevel=0;
 let rotor=null;
@@ -194,6 +195,8 @@ RAINWORLD:()=>{weather='rain';scene.fog.color.set(0x667b89);scene.fog.near=35;sc
 POLICEOFF:()=>{wantedLevel=0;invincible=true;toast('Safe mode enabled — no police system exists yet')},
 FLYHIGH:()=>spawnHelicopter(),
 ALLUNLOCK:()=>spawnPalaceFleet(),
+LAMBORGHINI:()=>{const p=player.position.clone().add(new THREE.Vector3(0,0,-7));makeExtraCar(0xf2c928,p.x,p.z,'lamborghini');toast('Lamborghini delivered to the palace!')},
+BIKES:()=>{for(let i=0;i<3;i++)makeExtraCar([0xc51f2b,0x171717,0xe4b52b][i],32+i*5,22,'motorcycle');toast('Three superbikes delivered!')},
 GUARDS:()=>spawnBodyguards(Number(document.querySelector('#guardCount')?.value||8)),
 BIGPALACE:()=>{player.position.set(48,0,42);flying=false;inCar=false;player.visible=true;document.querySelector('#driveControls').classList.add('hidden');toast('Teleported inside the royal palace')}
 };
