@@ -150,10 +150,10 @@ function spawnPalaceFleet(){
  fleet.forEach(([kind,color],i)=>{const x=25+i*6.2,z=25;makeExtraCar(color,x,z,kind)});
  unlockedCars=true;toast('Royal garage unlocked: supercars, SUVs, limousine and superbikes!')
 }
-spawnPalaceFleet(); // Populate the palace driveway as soon as the game loads.
 
 let helicopter=null,flying=false,invincible=false,nightLock=false,unlockedCars=false,wantedLevel=0;
 let rotor=null;
+spawnPalaceFleet(); // Populate the palace driveway after garage state is initialized.
 function spawnHelicopter(){if(!helicopter){helicopter=new THREE.Group();scene.add(helicopter);const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat(0x263746,.42));body.scale.set(1.35,.62,1.9);helicopter.add(body);const cabin=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),glass);cabin.scale.set(1.05,.52,.9);cabin.position.set(0,.22,.65);helicopter.add(cabin);rod(helicopter,[0,0,-1.4],[0,.05,-4],.09,dark);ell(helicopter,gold,[0,.05,-4],[.22,.16,.22]);rod(helicopter,[-3.7,.85,0],[3.7,.85,0],.055,dark);rod(helicopter,[0,.85,-3.7],[0,.85,3.7],.055,dark);rotor=helicopter.children[helicopter.children.length-2];}helicopter.position.copy(player.position).add(new THREE.Vector3(0,5,0));flying=true;inCar=false;player.visible=false;document.querySelector('#driveControls').classList.add('hidden');toast('Helicopter ready! WASD move, SPACE rise, SHIFT descend.')}
 
 const keys={};addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Backspace'){if(phoneOpen){phone(false);return;}document.querySelectorAll('.modal').forEach(m=>m.classList.add('hidden'));}keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();jump()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
