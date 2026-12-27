@@ -28,8 +28,32 @@ box(15,.6,8,mat(0x4c9aa4),28,.25,63);box(15,.25,8,glass,28,.3,63);
 for(let x=25;x<=71;x+=8){tree(x,68)}
 box(5,5,1,gold,31,2.5,21);box(5,5,1,gold,65,2.5,21);
 const marker=new THREE.Mesh(new THREE.TorusGeometry(1.4,.16,8,24),gold);marker.rotation.x=Math.PI/2;marker.position.set(48,.35,19);scene.add(marker);
-// Player character
-const player=new THREE.Group();scene.add(player);const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,9),cloth);torso.position.y=1.55;torso.castShadow=true;player.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.36,16,12),skin);head.position.y=2.45;head.castShadow=true;player.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.37,12,8,0,Math.PI*2,0,Math.PI/2),dark);hair.position.y=2.58;player.add(hair);for(const x of [-.22,.22]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.7,4,7),dark);leg.position.set(x,.55,0);player.add(leg)}
+// Sheru Bhai — white lion boss character based on the supplied reference
+const player=new THREE.Group();scene.add(player);
+const fur=mat(0xf0eee7,.92),furLight=mat(0xfffcf3,.9),maneMat=mat(0xe4e0d7,.96),muzzleMat=mat(0xf8f4ec,.9),noseMat=mat(0x292323,.45),suitMat=mat(0xf7f6f1,.48),lapelMat=mat(0xe3e1da,.42),lensMat=new THREE.MeshStandardMaterial({color:0x171b20,metalness:.65,roughness:.18}),frameMat=mat(0x292521,.3);
+function ell(parent,material,pos,scale,segments=20){const m=new THREE.Mesh(new THREE.SphereGeometry(1,segments,14),material);m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function rod(parent,a,b,r,material){const v1=new THREE.Vector3(...a),v2=new THREE.Vector3(...b),dir=v2.clone().sub(v1);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dir.length(),10),material);m.position.copy(v1.add(v2).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());m.castShadow=true;parent.add(m);return m}
+// White tailored suit, trousers and shoes
+ell(player,suitMat,[0,1.55,0],[.66,.83,.38],24);ell(player,suitMat,[-.48,2.05,0],[.25,.24,.29]);ell(player,suitMat,[.48,2.05,0],[.25,.24,.29]);
+const legL=new THREE.Group(),legR=new THREE.Group();player.add(legL,legR);
+for(const g of [legL,legR]){ell(g,suitMat,[0,.53,0],[.21,.62,.23]);ell(g,mat(0xfaf9f5),[0,.12,.12],[.23,.12,.36])}
+const armL=new THREE.Group(),armR=new THREE.Group();armL.position.set(-.58,1.95,0);armR.position.set(.58,1.95,0);player.add(armL,armR);
+for(const [g,s] of [[armL,-1],[armR,1]]){rod(g,[0,0,0],[s*.12,-.68,.02],.17,suitMat);rod(g,[s*.12,-.68,.02],[s*.1,-1.18,.08],.14,suitMat);ell(g,fur,[s*.1,-1.28,.1],[.15,.17,.15])}
+// Lion face and thick flowing white mane
+ell(player,fur,[0,2.48,0],[.47,.48,.43]);ell(player,maneMat,[0,2.86,-.015],[.69,.72,.53],28);
+for(let i=0;i<26;i++){const a=i*Math.PI*2/26,x=Math.cos(a)*.57,y=2.8+Math.sin(a)*.53;const tuft=ell(player,i%3===0?furLight:maneMat,[x,y,.015],[.16,.34,.16],12);tuft.rotation.z=-Math.cos(a)*.48}
+ell(player,fur,[0,3.12,.13],[.48,.49,.42],24);
+for(const x of [-.37,.37]){ell(player,fur,[x,3.38,.02],[.19,.22,.13]);ell(player,mat(0xc6b7a3),[x,3.39,.13],[.105,.13,.035])}
+ell(player,muzzleMat,[0,2.96,.48],[.3,.22,.18]);ell(player,muzzleMat,[-.13,2.91,.56],[.19,.15,.13]);ell(player,muzzleMat,[.13,2.91,.56],[.19,.15,.13]);ell(player,noseMat,[0,3.03,.69],[.105,.075,.065]);rod(player,[0,2.99,.68],[0,2.88,.68],.018,noseMat);ell(player,mat(0x342a28),[0,2.79,.58],[.18,.075,.045]);
+for(const x of [-.2,.2]){ell(player,mat(0x342a28),[x,3.17,.49],[.105,.075,.04]);ell(player,mat(0xe8d9c7),[x,3.14,.525],[.035,.025,.018])}
+// Aviator sunglasses with gold bridge
+for(const x of [-.205,.205]){ell(player,lensMat,[x,3.23,.51],[.19,.14,.045]);const rim=new THREE.Mesh(new THREE.TorusGeometry(.19,.018,8,28),frameMat);rim.scale.set(1,.74,1);rim.position.set(x,3.23,.545);player.add(rim)}
+rod(player,[-.03,3.25,.56],[.03,3.25,.56],.018,gold);rod(player,[-.39,3.25,.5],[-.48,3.29,.35],.018,frameMat);rod(player,[.39,3.25,.5],[.48,3.29,.35],.018,frameMat);
+// Jacket lapels, gold buttons, layered chains and pocket detail
+const lapelL=ell(player,lapelMat,[-.22,1.98,.34],[.19,.55,.055]);lapelL.rotation.z=-.25;const lapelR=ell(player,lapelMat,[.22,1.98,.34],[.19,.55,.055]);lapelR.rotation.z=.25;
+for(const y of [1.38,1.65])ell(player,gold,[.31,y,.36],[.045,.045,.025],12);
+for(const [y,r] of [[2.43,.34],[2.25,.43]]){const chain=new THREE.Mesh(new THREE.TorusGeometry(r,.027,8,48,Math.PI),gold);chain.rotation.x=Math.PI;chain.position.set(0,y,.39);player.add(chain)}
+ell(player,gold,[.49,2.35,.32],[.055,.075,.025],12);rod(player,[.48,2.3,.35],[.57,1.95,.36],.018,gold);
 player.position.set(48,0,12);
 const car=new THREE.Group();scene.add(car);box(2.2,.75,4,mat(0x9a222b),0,.8,0,car);box(1.75,.75,1.8,glass,0,1.48,-.15,car);for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x, .43,z);car.add(wheel)}car.position.set(55,0,9);car.rotation.y=-Math.PI/2;
 const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' '){e.preventDefault();jump()}});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
