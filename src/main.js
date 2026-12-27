@@ -101,7 +101,7 @@ const lapelL=ell(player,lapelMat,[-.22,1.98,.34],[.19,.55,.055]);lapelL.rotation
 for(const y of [1.38,1.65])ell(player,gold,[.31,y,.36],[.045,.045,.025],12);
 for(const [y,r] of [[2.43,.34],[2.25,.43]]){const chain=new THREE.Mesh(new THREE.TorusGeometry(r,.027,8,48,Math.PI),gold);chain.rotation.x=Math.PI;chain.position.set(0,y,.39);player.add(chain)}
 ell(player,gold,[.49,2.35,.32],[.055,.075,.025],12);rod(player,[.48,2.3,.35],[.57,1.95,.36],.018,gold);
-player.position.set(48,0,12);
+player.position.set(48,0,29); // Start inside the royal palace courtyard, facing the main entrance.
 function addCarDetails(g){
  const chrome=mat(0xb8c2c8,.3),rubber=mat(0x15191d),lamp=new THREE.MeshStandardMaterial({color:0xfff1c4,emissive:0x33220a,roughness:.25}),tail=new THREE.MeshStandardMaterial({color:0xa91e22,emissive:0x260305});
  box(1.85,.16,.18,chrome,0,.63,-2.02,g);box(1.9,.16,.18,chrome,0,.63,2.02,g);
@@ -117,7 +117,40 @@ function addCarDetails(g){
 }
 const car=new THREE.Group();scene.add(car);box(2.2,.75,4,mat(0x9a222b),0,.8,0,car);box(1.75,.75,1.8,glass,0,1.48,-.15,car);for(const x of [-1,1])for(const z of [-1.35,1.35]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,16),dark);wheel.rotation.z=Math.PI/2;wheel.position.set(x, .43,z);car.add(wheel)}addCarDetails(car);car.position.set(55,0,9);car.rotation.y=-Math.PI/2;
 const garageCars=[car];let activeCar=car;
-function makeExtraCar(color,x,z){const g=new THREE.Group();scene.add(g);box(2.2,.75,4,mat(color),0,.8,0,g);box(1.75,.75,1.8,glass,0,1.48,-.15,g);for(const wx of [-1,1])for(const wz of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.25,16),dark);w.rotation.z=Math.PI/2;w.position.set(wx,.43,wz);g.add(w)}addCarDetails(g);g.position.set(x,0,z);garageCars.push(g);return g}
+function makeExtraCar(color,x,z,kind='sports'){
+ const g=new THREE.Group();scene.add(g);
+ if(kind==='motorcycle'){
+  const tireMat=mat(0x111316,.98),metal=mat(0x9da9ad,.32),seatMat=mat(0x22252a,.7);
+  for(const wz of [-1.05,1.05]){const wheel=new THREE.Mesh(new THREE.TorusGeometry(.43,.105,10,20),tireMat);wheel.rotation.y=Math.PI/2;wheel.position.set(0,.48,wz);g.add(wheel);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.13,16),metal);hub.rotation.z=Math.PI/2;hub.position.set(0,.48,wz);g.add(hub)}
+  rod(g,[0,.5,-1.05],[0,1.02,-.2],.075,metal);rod(g,[0,1.02,-.2],[0,.52,1.05],.075,metal);
+  const tank=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),mat(color,.35));tank.scale.set(.55,.58,.82);tank.position.set(0,1.12,-.12);g.add(tank);
+  box(.48,.18,.85,seatMat,0,1.2,.48,g);rod(g,[-.48,1.58,-.55],[.48,1.58,-.55],.045,metal);box(.22,.18,.22,mat(0xf8e8bd),0,1.25,-1.08,g);
+  g.userData.vehicleType='motorcycle';g.userData.label='Superbike';
+ }else{
+  const isSuv=kind==='suv',isLambo=kind==='lamborghini',isFerrari=kind==='ferrari',isLimousine=kind==='limousine';
+  const bodyW=isLimousine?2.35:isSuv?2.35:2.2, bodyH=isSuv?1.05:isLambo?.58:.75, bodyD=isLimousine?5.6:isSuv?4.5:4.1;
+  box(bodyW,bodyH,bodyD,mat(color,isLambo||isFerrari?.28:.42),0,.8,0,g);
+  const cabinH=isSuv?1.05:.72,cabinD=isLimousine?2.4:1.8;
+  box(bodyW*.78,cabinH,cabinD,glass,0,.8+bodyH*.52,-.12,g);
+  for(const wx of [-1,1])for(const wz of [-bodyD*.34,bodyD*.34]){const w=new THREE.Mesh(new THREE.CylinderGeometry(isSuv?.48:.42,isSuv?.48:.42,.25,20),dark);w.rotation.z=Math.PI/2;w.position.set(wx*bodyW*.47,.43,wz);g.add(w)}
+  addCarDetails(g);
+  if(isLambo||isFerrari){const spoiler=box(1.55,.09,.28,dark,0,1.25,bodyD*.42,g);spoiler.rotation.x=.04;box(.32,.12,.65,mat(0x111820),0,.68,-bodyD*.48,g)}
+  if(isSuv){box(.12,.65,.12,dark,-1.12,1.25,-.25,g);box(.12,.65,.12,dark,1.12,1.25,-.25,g)}
+  if(isLimousine){box(.12,.18,1.3,gold,-1.19,1.25,.35,g);box(.12,.18,1.3,gold,1.19,1.25,.35,g)}
+  g.userData.vehicleType=kind;g.userData.label=kind.toUpperCase();
+ }
+ g.position.set(x,0,z);garageCars.push(g);return g
+}
+function spawnPalaceFleet(){
+ if(unlockedCars)return;
+ const fleet=[
+  ['lamborghini',0xf2c928],['ferrari',0xc51f2b],['suv',0x171d25],['limousine',0xe7e5df],
+  ['sports',0x145c9c],['sports',0x171717],['motorcycle',0xd32626],['motorcycle',0x171717],['motorcycle',0xe4b52b]
+ ];
+ fleet.forEach(([kind,color],i)=>{const x=25+i*6.2,z=25;makeExtraCar(color,x,z,kind)});
+ unlockedCars=true;toast('Royal garage unlocked: supercars, SUVs, limousine and superbikes!')
+}
+
 let helicopter=null,flying=false,invincible=false,nightLock=false,unlockedCars=false,wantedLevel=0;
 let rotor=null;
 function spawnHelicopter(){if(!helicopter){helicopter=new THREE.Group();scene.add(helicopter);const body=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat(0x263746,.42));body.scale.set(1.35,.62,1.9);helicopter.add(body);const cabin=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),glass);cabin.scale.set(1.05,.52,.9);cabin.position.set(0,.22,.65);helicopter.add(cabin);rod(helicopter,[0,0,-1.4],[0,.05,-4],.09,dark);ell(helicopter,gold,[0,.05,-4],[.22,.16,.22]);rod(helicopter,[-3.7,.85,0],[3.7,.85,0],.055,dark);rod(helicopter,[0,.85,-3.7],[0,.85,3.7],.055,dark);rotor=helicopter.children[helicopter.children.length-2];}helicopter.position.copy(player.position).add(new THREE.Vector3(0,5,0));flying=true;inCar=false;player.visible=false;document.querySelector('#driveControls').classList.add('hidden');toast('Helicopter ready! WASD move, SPACE rise, SHIFT descend.')}
@@ -134,6 +167,20 @@ document.querySelector('#interactBtn').onclick=interact;const legacyAction=docum
 document.querySelector('#accelerate').onpointerdown=()=>keys.w=true;document.querySelector('#accelerate').onpointerup=()=>keys.w=false;document.querySelector('#brake').onpointerdown=()=>keys.s=true;document.querySelector('#brake').onpointerup=()=>keys.s=false;document.querySelector('#exitCar').onclick=()=>{inCar=false;player.visible=true;document.querySelector('#driveControls').classList.add('hidden')};
 function phone(show){phoneOpen=show;document.querySelector('#phone').classList.toggle('hidden',!show)}document.querySelector('#phoneBtn').onclick=()=>phone(true);document.querySelector('#closePhone').onclick=()=>phone(false);
 document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>{const a=b.dataset.app;const page=document.querySelector('#phonePage');if(a==='Cheats'){document.querySelector('#cheatPanel').classList.remove('hidden')}else if(a==='Map'){page.textContent='PALACE DISTRICT · You are at '+Math.round(player.position.x)+', '+Math.round(player.position.z)+'. Golden mission marker is shown on your map.'}else if(a==='Bank'){page.textContent='SHERU BANK · Available balance: $'+money.toLocaleString()+'. Account status: ACTIVE.'}else if(a==='Garage'){page.textContent='YOUR GARAGE · 1 owned vehicle: Red Sultan sports sedan. Walk near it to drive.'}else if(a==='Jobs'){page.textContent='AVAILABLE JOB · Palace exploration reward. Reach the golden ring to earn $250.'}else if(a==='Weather'){page.textContent='Current weather: '+weather.toUpperCase()+'. Day cycle: '+Math.floor(dayTime)+':00.'}else if(a==='Contacts'){page.textContent='CONTACTS · Asif Bhai — available soon. City Help — 112.'}else if(a==='Messages'){page.textContent='MESSAGES · Welcome Sheru Bhai! Explore your new palace.'}else if(a==='Camera'){page.textContent='CAMERA · Use your device screenshot to capture the current game view.'}else if(a==='Shop'){page.textContent='CITY SHOP · New outfits and vehicles will unlock as you progress.'}else if(a==='Music'){page.textContent='MUSIC PLAYER · Ambient city soundtrack is active.'}else{page.textContent='SETTINGS · Graphics: Auto. Audio: On.'}});
+const guards=[];
+function spawnBodyguards(count){
+ const n=Math.max(1,Math.min(30,Math.floor(Number(count)||0)));guards.forEach(g=>scene.remove(g));guards.length=0;
+ const suit=mat(0x171c25,.72),shirt=mat(0xd9dce0,.8),skinGuard=mat(0x93684e,.9),shoes=mat(0x090b0e,.9),glasses=mat(0x101820,.25);
+ for(let i=0;i<n;i++){
+  const g=new THREE.Group();scene.add(g);const col=i%2===0? suit:mat(0x252b33,.75);
+  const torso=new THREE.Mesh(new THREE.BoxGeometry(.62,1.05,.34),col);torso.position.y=1.22;torso.castShadow=true;g.add(torso);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.22,14,12),skinGuard);head.position.y=1.95;head.castShadow=true;g.add(head);
+  const shades=new THREE.Mesh(new THREE.BoxGeometry(.34,.09,.08),glasses);shades.position.set(0,1.99,.19);g.add(shades);
+  for(const x of [-.18,.18]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.2,.62,.23),col);leg.position.set(x,.43,0);g.add(leg);const shoe=new THREE.Mesh(new THREE.BoxGeometry(.22,.14,.36),shoes);shoe.position.set(x,.12,.06);g.add(shoe);const arm=new THREE.Mesh(new THREE.BoxGeometry(.19,.76,.22),col);arm.position.set(x*2,1.25,0);g.add(arm)}
+  const row=Math.floor(i/8),slot=i%8;g.position.set(35+slot*3.7,0,32+row*2.7);g.rotation.y=Math.PI;g.userData.isBodyguard=true;guards.push(g);
+ }
+ toast(n+' bodyguards deployed at the palace entrance!');
+}
 const cheats={
 CARSPAWN:()=>{const dir=new THREE.Vector3(Math.sin(player.rotation.y),0,-Math.cos(player.rotation.y));const p=player.position.clone().add(dir.multiplyScalar(5));const spawned=makeExtraCar(0x1c6b9b,p.x,p.z);spawned.rotation.y=player.rotation.y;toast('A car spawned in front of you! Walk near it and press ACTION.');},
 SHERU999:()=>{money+=999999;document.querySelector('#money').textContent='◆ $'+money.toLocaleString();},
@@ -146,12 +193,19 @@ SUNNYDAY:()=>{weather='sunny';scene.fog.color.set(0x91b5c8);scene.fog.near=65;sc
 RAINWORLD:()=>{weather='rain';scene.fog.color.set(0x667b89);scene.fog.near=35;scene.fog.far=170;toast('Stormy weather enabled')},
 POLICEOFF:()=>{wantedLevel=0;invincible=true;toast('Safe mode enabled — no police system exists yet')},
 FLYHIGH:()=>spawnHelicopter(),
-ALLUNLOCK:()=>{if(!unlockedCars){makeExtraCar(0x172c48,61,15);makeExtraCar(0x252525,67,15);makeExtraCar(0xb89b3c,73,15);unlockedCars=true}toast('3 extra garage vehicles unlocked — approach and press ACTION')},
+ALLUNLOCK:()=>spawnPalaceFleet(),
+GUARDS:()=>spawnBodyguards(Number(document.querySelector('#guardCount')?.value||8)),
 BIGPALACE:()=>{player.position.set(48,0,42);flying=false;inCar=false;player.visible=true;document.querySelector('#driveControls').classList.add('hidden');toast('Teleported inside the royal palace')}
 };
-function activateCheat(){const code=document.querySelector('#cheatInput').value.trim().toUpperCase();if(cheats[code]){cheats[code]();document.querySelector('#cheatMessage').textContent='✓ '+code+' ACTIVATED';toast(code+' activated!')}else document.querySelector('#cheatMessage').textContent='Invalid code. Try a listed code.'}
+function activateCheat(){
+ const raw=document.querySelector('#cheatInput').value.trim().toUpperCase();
+ const guardMatch=raw.match(/^(?:GUARDS?|BODYGUARDS?)\s*[:= ]\s*(\d{1,2})$/);
+ if(guardMatch){const n=Number(guardMatch[1]);if(n<1||n>30){document.querySelector('#cheatMessage').textContent='Choose 1 to 30 guards.';return}spawnBodyguards(n);document.querySelector('#cheatMessage').textContent='✓ '+n+' BODYGUARDS SPAWNED';return}
+ if(cheats[raw]){cheats[raw]();document.querySelector('#cheatMessage').textContent='✓ '+raw+' ACTIVATED';toast(raw+' activated!')}
+ else document.querySelector('#cheatMessage').textContent='Invalid code. Try GUARDS 8 or a listed code.'
+}
 document.querySelector('#activateCheat').onclick=activateCheat;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).classList.add('hidden'));document.querySelector('#cheatBtn').onclick=()=>document.querySelector('#cheatPanel').classList.remove('hidden');
-document.querySelector('#menuBtn').onclick=()=>document.querySelector('#menuPanel').classList.remove('hidden');document.querySelector('#playBtn').onclick=()=>{gameStarted=true;document.querySelector('#menuPanel').classList.add('hidden');toast('Welcome to the city, Sheru Bhai!')};document.querySelector('#resumeBtn').onclick=()=>document.querySelector('#menuPanel').classList.add('hidden');
+document.querySelector('#menuBtn').onclick=()=>document.querySelector('#menuPanel').classList.remove('hidden');document.querySelector('#playBtn').onclick=()=>{gameStarted=true;player.position.set(48,0,29);player.rotation.y=0;document.querySelector('#menuPanel').classList.add('hidden');toast('Welcome home, Sheru Bhai! Your royal palace awaits.')};document.querySelector('#resumeBtn').onclick=()=>document.querySelector('#menuPanel').classList.add('hidden');
 const helpButton=document.querySelector('#helpBtn');if(helpButton)helpButton.onclick=()=>toast('Move: joystick / WASD. Action: enter car or reach the golden ring. Phone: bottom right.');
 function update(dt){let forward=0,side=0;if(keys.w||keys.arrowup)forward=1;if(keys.s||keys.arrowdown)forward=-1;if(keys.a||keys.arrowleft)side=-1;if(keys.d||keys.arrowright)side=1;forward+=-joyVec.y;side+=joyVec.x;const len=Math.hypot(forward,side);if(len>1){forward/=len;side/=len}
 if(flying){const h=helicopter.position;h.x+=(side*12)*dt;h.z+=(-forward*12)*dt;if(keys[' '])h.y+=9*dt;if(keys.shift)h.y-=9*dt;h.y=Math.max(1.5,Math.min(35,h.y));player.position.copy(h);player.position.y-=5;helicopter.rotation.z=-side*.12;if(rotor)rotor.rotation.y+=dt*35;}else if(inCar){if(keys.w)carSpeed=Math.min(carSpeed+dt*8,20);else if(keys.s)carSpeed=Math.max(carSpeed-dt*13,-7);else carSpeed*=.985;activeCar.rotation.y-=side*dt*1.8;activeCar.translateZ(-carSpeed*dt);player.position.copy(activeCar.position)}else{const sp=player.userData.speed||5;const nx=player.position.x+side*sp*dt,nz=player.position.z-forward*sp*dt;const blocked=buildingColliders.some(b=>Math.abs(nx-b.x)<b.halfW&&Math.abs(nz-b.z)<b.halfD);if(!blocked){player.position.x=nx;player.position.z=nz;}if(len>.08){player.rotation.y=Math.atan2(side,-forward);moving=true}else moving=false;velocityY-=18*dt;player.position.y+=velocityY*dt;if(player.position.y<0){player.position.y=0;velocityY=0;isJump=false}}if(!inCar){const swing=moving?Math.sin(performance.now()*.012)*.42:0;armL.rotation.x=swing;armR.rotation.x=-swing;legL.rotation.x=-swing*.65;legR.rotation.x=swing*.65;}
@@ -159,6 +213,6 @@ player.position.x=THREE.MathUtils.clamp(player.position.x,-195,195);player.posit
 const target=inCar?activeCar.position:player.position;const behind=new THREE.Vector3(Math.sin(player.rotation.y)*8,5.5,Math.cos(player.rotation.y)*8);const desired=target.clone().add(behind);camera.position.lerp(desired,.09);camera.lookAt(target.x,target.y+1.4,target.z);
 if(!nightLock)dayTime=(dayTime+dt*.035)%24;const night=dayTime>19||dayTime<6;sun.intensity=night?.45:3.2;scene.background.set(night?0x111d32:weather==='rain'?0x71818c:0x91b5c8);scene.fog.color.copy(scene.background);document.querySelector('#clock').textContent=(night?'NIGHT ':'DAY ')+String(Math.floor(dayTime)).padStart(2,'0')+':'+String(Math.floor((dayTime%1)*60)).padStart(2,'0');if(invincible){health=100;document.querySelector('#health').textContent='♥ 100 ✦'}
 }
-let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;update(dt);renderer.render(scene,camera)}camera.position.set(48,7,22);camera.lookAt(48,1,12);requestAnimationFrame(animate);
+let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.04);prev=now;update(dt);renderer.render(scene,camera)}camera.position.set(48,7,39);camera.lookAt(48,1,29);requestAnimationFrame(animate);
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))});
 setTimeout(()=>{const l=document.querySelector('#loading');l.style.opacity='0';setTimeout(()=>l.remove(),650)},1500);
