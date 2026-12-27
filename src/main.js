@@ -232,7 +232,7 @@ SUNNYDAY:()=>{weather='sunny';scene.fog.color.set(0x91b5c8);scene.fog.near=65;sc
 RAINWORLD:()=>{weather='rain';scene.fog.color.set(0x667b89);scene.fog.near=35;scene.fog.far=170;toast('Stormy weather enabled')},
 POLICEOFF:()=>{wantedLevel=0;policeEnabled=false;toast('Police pursuit disabled.')},
 POLICEON:()=>{policeEnabled=true;if(!policeCars.length)spawnPolice(2);toast('City police patrol enabled.')},
-WANTED:()=>{wantedLevel=Math.max(1,Math.min(5,Number(document.querySelector('#cheatInput').value.match(/\\d+/)?.[0]||1)));policeEnabled=true;toast('Wanted level '+wantedLevel+' — police are chasing you!')},
+WANTED:()=>{wantedLevel=Math.max(1,Math.min(5,Number(document.querySelector('#cheatInput').value.match(/\d+/)?.[0]||1)));policeEnabled=true;toast('Wanted level '+wantedLevel+' — police are chasing you!')},
 FLYHIGH:()=>spawnHelicopter(),
 ALLUNLOCK:()=>spawnPalaceFleet(),
 LAMBORGHINI:()=>{const p=player.position.clone().add(new THREE.Vector3(0,0,-7));makeExtraCar(0xf2c928,p.x,p.z,'lamborghini');toast('Lamborghini delivered to the palace!')},
@@ -242,8 +242,8 @@ BIGPALACE:()=>{player.position.set(48,0,42);flying=false;inCar=false;player.visi
 };
 function activateCheat(){
  const raw=document.querySelector('#cheatInput').value.trim().toUpperCase();
- const policeMatch=raw.match(/^POLICE\\s+(\\d{1,2})$/);
- const wantedMatch=raw.match(/^WANTED\\s*[:= ]\\s*(\\d)$/);
+ const policeMatch=raw.match(/^POLICE\s+(\d{1,2})$/);
+ const wantedMatch=raw.match(/^WANTED\s*[:= ]\s*(\d)$/);
  if(policeMatch){const n=Number(policeMatch[1]);if(n<1||n>8){document.querySelector('#cheatMessage').textContent='Choose 1 to 8 police cars.';return}spawnPolice(n);document.querySelector('#cheatMessage').textContent='✓ '+n+' POLICE CARS ON DUTY';return}
  if(wantedMatch){wantedLevel=Math.max(1,Math.min(5,Number(wantedMatch[1])));policeEnabled=true;document.querySelector('#cheatMessage').textContent='✓ WANTED LEVEL '+wantedLevel;toast('Police are chasing you!');return}
  const guardMatch=raw.match(/^(?:GUARDS?|BODYGUARDS?)\s*[:= ]\s*(\d{1,2})$/);
